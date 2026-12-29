@@ -82,3 +82,22 @@ def test_failed_orders_do_not_change_cash_or_positions(page):
     page.reload()
     assert page.inner_text("#holdings") == "DEMO: 2 units"
     assert page.locator("#history p").count() == 1
+
+
+def test_order_preview_does_not_execute_until_submission(page):
+    page.fill("#symbol", "DEMO")
+    page.fill("#price", "11.05")
+    page.fill("#qty", "2")
+    assert "22.10" in page.inner_text("#preview")
+    assert "99977.90" in page.inner_text("#preview")
+    assert "100000.00" in page.inner_text("#cash")
+    assert page.evaluate("localStorage.getItem('trade-v1')") is None
+    page.select_option("#side", "Sell")
+    assert "Insufficient holdings" in page.inner_text("#preview")
+    page.select_option("#side", "Buy")
+    page.click("#trade button")
+    assert "99977.90" in page.inner_text("#cash")
+    page.select_option("#side", "Sell")
+    assert "100000.00" in page.inner_text("#preview")
+    page.fill("#qty", "1.5")
+    assert not page.inner_text("#preview")
